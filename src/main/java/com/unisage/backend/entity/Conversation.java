@@ -45,6 +45,13 @@ public class Conversation extends BaseEntity {
 
     private String title;
 
+    /** Browser that started it, written once by {@code ConversationRepository.recordClient}. */
+    @Column(name = "client_ip", insertable = false, updatable = false)
+    private String clientIp;
+
+    @Column(name = "user_agent", insertable = false, updatable = false)
+    private String userAgent;
+
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 

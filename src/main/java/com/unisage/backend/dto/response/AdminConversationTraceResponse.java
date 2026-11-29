@@ -1,10 +1,12 @@
 package com.unisage.backend.dto.response;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import com.unisage.backend.entity.enums.DocStatus;
+import com.unisage.backend.entity.enums.UsageRequestStatus;
 
 import lombok.Builder;
 
@@ -16,8 +18,29 @@ import lombok.Builder;
 public record AdminConversationTraceResponse(
     Owner owner,
     List<AnswerTrace> answers,
-    List<DocumentAccess> documents
+    List<DocumentAccess> documents,
+    List<AnswerUsage> usages
 ) {
+    /** What producing one answer took, from the cost log: totals and one step per model call. */
+    public record AnswerUsage(
+        UUID messageId,
+        int inputTokens,
+        int outputTokens,
+        BigDecimal costUsd,
+        Integer latencyMs,
+        List<Step> steps
+    ) {}
+
+    public record Step(
+        String node,
+        String model,
+        int inputTokens,
+        int outputTokens,
+        Integer latencyMs,
+        UsageRequestStatus status,
+        String errorCode
+    ) {}
+
     /** The grants retrieval filters with, i.e. what the owner's access token carries. */
     @Builder
     public record Owner(

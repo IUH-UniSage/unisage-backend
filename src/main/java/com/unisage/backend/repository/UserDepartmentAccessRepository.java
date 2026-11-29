@@ -1,5 +1,6 @@
 package com.unisage.backend.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,6 +25,11 @@ public interface UserDepartmentAccessRepository
 
     @Query("SELECT u FROM UserDepartmentAccess u WHERE u.user.id = :userId")
     List<UserDepartmentAccess> findByUserId(@Param("userId") UUID userId);
+
+    /** The grants of a page of users, with what the admin list shows about each. */
+    @Query("SELECT u FROM UserDepartmentAccess u JOIN FETCH u.department LEFT JOIN FETCH u.accessLevel "
+            + "WHERE u.user.id IN :userIds")
+    List<UserDepartmentAccess> findByUserIds(@Param("userIds") Collection<UUID> userIds);
 
     @Query("SELECT u FROM UserDepartmentAccess u WHERE u.department.id = :departmentId")
     List<UserDepartmentAccess> findByDepartmentId(@Param("departmentId") UUID departmentId);

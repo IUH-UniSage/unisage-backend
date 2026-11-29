@@ -13,6 +13,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import com.unisage.backend.entity.Ticket;
 import com.unisage.backend.entity.enums.TicketStatus;
 
@@ -28,6 +30,11 @@ public interface TicketRepository extends JpaRepository<Ticket, UUID>, JpaSpecif
     Optional<Ticket> findByMessageIdAndCalculationItemIdIsNull(UUID messageId);
 
     List<Ticket> findByMessageIdInAndCalculationItemIdIsNull(Collection<UUID> messageIds);
+
+    /** {@code [conversationId, ticketCount]} rows; a conversation without a ticket has no row. */
+    @Query("SELECT t.message.conversation.id, COUNT(t) FROM Ticket t "
+            + "WHERE t.message.conversation.id IN :ids GROUP BY t.message.conversation.id")
+    List<Object[]> countByConversationIds(@Param("ids") Collection<UUID> ids);
 
     /** The {@code AI_CALCULATION_WRONG} ticket of one calculation item (at most one). */
     Optional<Ticket> findByMessageIdAndCalculationItemId(UUID messageId, String calculationItemId);

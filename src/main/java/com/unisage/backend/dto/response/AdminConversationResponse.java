@@ -1,6 +1,7 @@
 package com.unisage.backend.dto.response;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import lombok.Builder;
@@ -15,6 +16,15 @@ public record AdminConversationResponse(
     String ownerName,
     String ownerCode,
     String ownerEmail,
+    String ownerRole,
+    /** The owner's current department grants; empty for a guest. */
+    List<AdminConversationTraceResponse.DepartmentGrant> ownerDepartments,
+    /** Answers that ended in an error. */
+    long errorCount,
+    /** Support tickets filed on its messages. */
+    long ticketCount,
+    String clientIp,
+    String userAgent,
     long messageCount,
     LocalDateTime createdAt,
     LocalDateTime updatedAt,

@@ -1,5 +1,6 @@
 package com.unisage.backend.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -12,6 +13,8 @@ import com.unisage.backend.entity.RequestUsageLine;
 public interface RequestUsageLineRepository extends JpaRepository<RequestUsageLine, UUID> {
 
     List<RequestUsageLine> findByUsageLogIdOrderBySeq(UUID usageLogId);
+
+    List<RequestUsageLine> findByUsageLogIdInOrderBySeq(Collection<UUID> usageLogIds);
 
     /** One batch query for the list endpoint's {@code hasFailover} flag - avoids N+1 per row. */
     @Query("SELECT DISTINCT l.usageLog.id FROM RequestUsageLine l "

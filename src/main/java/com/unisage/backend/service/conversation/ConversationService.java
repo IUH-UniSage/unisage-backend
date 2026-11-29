@@ -13,6 +13,9 @@ public interface ConversationService {
      * {@code userId} is null for guest chat, in which case {@code guestSession} (already
      * resolved-or-created by the controller from the request cookie) is attached instead.
      */
+    /** Where the conversation was started from; for administrators only. */
+    void recordClient(UUID conversationId, String ip, String userAgent);
+
     ConversationResponse create(CreateConversationRequest request, UUID userId, GuestSession guestSession);
 
     List<ConversationResponse> getByUser(UUID userId);

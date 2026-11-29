@@ -120,10 +120,73 @@ class AdminConversationIntegrationTest {
         assertThat(trace.get("documents").get(0).get("reason").asText()).isEqualTo("NO_DEPARTMENT_GRANT");
         assertThat(trace.get("documents").get(1).get("reason").asText()).isEqualTo("DOCUMENT_NOT_FOUND");
 
+        // The list also finds a conversation by message text, message id or trace id.
+        for (String term : List.of("tra loi", answerId.toString(), "t-1", conversation.getId().toString())) {
+            assertThat(data(call(HttpMethod.GET, "/admin/conversations?search=" + term, adminJwt, null))
+                    .get("totalItems").asLong()).as(term).isEqualTo(1);
+        }
+        assertThat(data(call(HttpMethod.GET, "/admin/conversations?hasError=true", adminJwt, null))
+                .get("totalItems").asLong()).isZero();
+        assertThat(data(call(HttpMethod.GET,
+                "/admin/conversations?fromDate=2000-01-01T00:00:00&toDate=2000-01-02T00:00:00", adminJwt, null))
+                .get("totalItems").asLong()).isZero();
+
+        // Message search: same terms, optionally narrowed; the user role cannot call it.
+        assertThat(status(HttpMethod.GET, "/admin/conversations/messages?q=t-1", userJwt)).isEqualTo(403);
+        JsonNode hits = data(call(HttpMethod.GET,
+                "/admin/conversations/messages?q=tra loi&role=ASSISTANT&conversationId=" + conversation.getId(),
+                adminJwt, null));
+        assertThat(hits.get("totalItems").asLong()).isEqualTo(1);
+        assertThat(hits.get("data").get(0).get("snippet").asText()).isEqualTo("Trả lời");
+        assertThat(hits.get("data").get(0).get("traceId").asText()).isEqualTo("t-1");
+        assertThat(data(call(HttpMethod.GET, "/admin/conversations/messages?q=tra loi&role=USER", adminJwt, null))
+                .get("totalItems").asLong()).isZero();
+
+        // By the owner's grant: a parent department matches a grant under it, at that level only.
+        UUID parentId = UUID.randomUUID();
+        UUID childId = UUID.randomUUID();
+        String insertDepartment = "INSERT INTO departments (id, created_at, is_active, name, parent_id) "
+                + "VALUES (?, now(), true, ?, ?)";
+        jdbc.update(insertDepartment, parentId, "KHOA_TEST", null);
+        jdbc.update(insertDepartment, childId, "BM_TEST", parentId);
+        jdbc.update("INSERT INTO user_department_access (user_id, department_id, access_level_id) "
+                + "SELECT ?, ?, id FROM access_levels WHERE level = 2", userId, childId);
+        String list = "/admin/conversations?";
+        for (String match : List.of("departmentId=" + parentId, "departmentId=" + childId + "&accessLevel=2",
+                "accessLevel=2", "role=USER")) {
+            assertThat(data(call(HttpMethod.GET, list + match, adminJwt, null)).get("totalItems").asLong())
+                    .as(match).isEqualTo(1);
+        }
+        for (String miss : List.of("departmentId=" + parentId + "&accessLevel=3", "role=SUPER_ADMIN")) {
+            assertThat(data(call(HttpMethod.GET, list + miss, adminJwt, null)).get("totalItems").asLong())
+                    .as(miss).isZero();
+        }
+        JsonNode row = data(call(HttpMethod.GET, list, adminJwt, null)).get("data").get(0);
+        assertThat(row.get("ownerRole").asText()).isEqualTo("USER");
+        assertThat(row.get("ownerDepartments").get(0).get("accessLevel").asInt()).isEqualTo(2);
+        assertThat(row.get("errorCount").asLong()).isZero();
+
+        // Where a conversation was started from, recorded on creation and searchable by IP.
+        HttpHeaders browser = new HttpHeaders();
+        browser.setContentType(MediaType.APPLICATION_JSON);
+        browser.setBearerAuth(userJwt);
+        browser.set("X-Forwarded-For", "203.0.113.7, 10.0.0.1");
+        browser.set(HttpHeaders.USER_AGENT, "Mozilla/5.0 test");
+        assertThat(rest.exchange("http://localhost:" + port + "/api/v1/conversations", HttpMethod.POST,
+                new HttpEntity<>("{\"title\":\"Từ trình duyệt\"}", browser), String.class)
+                .getStatusCode().value()).isEqualTo(201);
+        JsonNode fromBrowser = data(call(HttpMethod.GET, list + "search=203.0.113.7", adminJwt, null));
+        assertThat(fromBrowser.get("totalItems").asLong()).isEqualTo(1);
+        assertThat(fromBrowser.get("data").get(0).get("userAgent").asText()).isEqualTo("Mozilla/5.0 test");
+        assertThat(fromBrowser.get("data").get(0).get("ticketCount").asLong()).isZero();
+        assertThat(data(call(HttpMethod.GET, list + "hasTicket=true", adminJwt, null))
+                .get("totalItems").asLong()).isZero();
+        assertThat(data(call(HttpMethod.GET, path + "/trace", adminJwt, null)).get("usages").size()).isZero();
+
         assertThat(status(HttpMethod.DELETE, path, adminJwt)).isEqualTo(200);
         assertThat(data(call(HttpMethod.GET, "/admin/conversations?deleted=true", adminJwt, null))
                 .get("data").get(0).get("deletedAt").isNull()).isFalse();
-        assertThat(data(call(HttpMethod.GET, "/conversations", userJwt, null)).size()).isZero();
+        assertThat(data(call(HttpMethod.GET, "/conversations", userJwt, null)).size()).isEqualTo(1);
     }
 
     private UUID idOf(String code) {
