@@ -6,14 +6,25 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.unisage.backend.entity.Conversation;
 
-public interface ConversationRepository extends JpaRepository<Conversation, UUID> {
+public interface ConversationRepository
+        extends JpaRepository<Conversation, UUID>, JpaSpecificationExecutor<Conversation> {
+
+    /** The admin list shows each owner, so load them with the page instead of one by one. */
+    @Override
+    @EntityGraph(attributePaths = "user")
+    Page<Conversation> findAll(Specification<Conversation> spec, Pageable pageable);
 
     /** Pinned first (newest pin first), then the rest by last update. */
     @Query("SELECT c FROM Conversation c WHERE c.user.id = :userId AND c.deletedAt IS NULL "

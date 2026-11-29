@@ -1,12 +1,14 @@
 package com.unisage.backend.service.document;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import com.unisage.backend.dto.request.CreateDocumentRequest;
@@ -16,6 +18,7 @@ import com.unisage.backend.dto.response.CitationDocumentResponse;
 import com.unisage.backend.dto.response.DocumentResponse;
 import com.unisage.backend.dto.response.DocumentVersionResponse;
 import com.unisage.backend.dto.response.PageResponse;
+import com.unisage.backend.dto.response.PublicDocumentResponse;
 import com.unisage.backend.entity.AccessLevel;
 import com.unisage.backend.entity.Category;
 import com.unisage.backend.entity.Department;
@@ -35,8 +38,10 @@ import com.unisage.backend.repository.DocumentVersionRepository;
 import com.unisage.backend.repository.UserDepartmentAccessRepository;
 import com.unisage.backend.repository.UserRepository;
 import com.unisage.backend.service.file.FileService;
+import com.unisage.backend.utils.SearchPatterns;
 import com.unisage.backend.utils.SecurityUtil;
 
+import jakarta.persistence.criteria.Predicate;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
@@ -260,9 +265,58 @@ public class DocumentServiceImpl implements DocumentService {
     }
 
     @Override
-    public PageResponse<List<DocumentResponse>> getAll(Pageable pageable) {
-        Page<Document> page = documentRepository.findAllActive(pageable);
+    @Transactional
+    public List<PublicDocumentResponse> getPublicLibrary() {
+        return documentRepository.findPublicLibrary(DocumentRepository.PUBLIC_LIBRARY_STATUSES).stream()
+                .map(d -> PublicDocumentResponse.builder()
+                        .id(d.getId())
+                        .title(d.getTitle())
+                        .fileType(d.getFileType())
+                        .categoryName(d.getCategory() != null ? d.getCategory().getName() : null)
+                        .departmentName(departmentLabel(d.getDocPackage()))
+                        .updatedAt(d.getUpdatedAt())
+                        .build())
+                .toList();
+    }
+
+    /** {@code name} is the department's code (KHOA_CNTT); the readable name is its description. */
+    private static String departmentLabel(Department department) {
+        if (department == null) {
+            return null;
+        }
+        String description = department.getDescription();
+        return description == null || description.isBlank() ? department.getName() : description;
+    }
+
+    @Override
+    public PageResponse<List<DocumentResponse>> getAll(String q, DocStatus status, UUID categoryId,
+                                                       UUID departmentId, Pageable pageable) {
+        Page<Document> page = documentRepository.findAll(
+                documentFilter(q, status, categoryId, departmentId), pageable);
         return PageResponse.fromPage(page, this::mapToResponse);
+    }
+
+    /** Soft-deleted rows never show; every other filter is optional. {@code q} matches the title. */
+    static Specification<Document> documentFilter(String q, DocStatus status, UUID categoryId,
+                                                          UUID departmentId) {
+        return (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.isNull(root.get("deletedAt")));
+            if (status != null) {
+                predicates.add(cb.equal(root.get("status"), status));
+            }
+            if (categoryId != null) {
+                predicates.add(cb.equal(root.get("category").get("id"), categoryId));
+            }
+            if (departmentId != null) {
+                predicates.add(cb.equal(root.get("docPackage").get("id"), departmentId));
+            }
+            Predicate matchesQuery = SearchPatterns.anyContains(cb, q, root.get("title"));
+            if (matchesQuery != null) {
+                predicates.add(matchesQuery);
+            }
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
     }
 
     @Override

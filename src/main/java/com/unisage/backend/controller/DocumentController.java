@@ -18,6 +18,8 @@ import com.unisage.backend.dto.response.CitationDocumentResponse;
 import com.unisage.backend.dto.response.DocumentResponse;
 import com.unisage.backend.dto.response.DocumentVersionResponse;
 import com.unisage.backend.dto.response.PageResponse;
+import com.unisage.backend.dto.response.PublicDocumentResponse;
+import com.unisage.backend.entity.enums.DocStatus;
 import com.unisage.backend.service.document.DocumentService;
 import com.unisage.backend.utils.MultipartRequestValidator;
 
@@ -57,6 +59,11 @@ public class DocumentController {
         return ResponseEntity.ok(ApiResponse.success(documentService.updateStatus(id, request)));
     }
 
+    @GetMapping("/public")
+    public ResponseEntity<ApiResponse<List<PublicDocumentResponse>>> getPublicLibrary() {
+        return ResponseEntity.ok(ApiResponse.success(documentService.getPublicLibrary()));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<DocumentResponse>> getDocument(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.success(documentService.getById(id)));
@@ -72,12 +79,21 @@ public class DocumentController {
         return ResponseEntity.ok(ApiResponse.success(documentService.getCitationById(id)));
     }
 
+    /**
+     * {@code q} matches the title (case- and accent-insensitive); all filters are optional.
+     * {@code departmentId} is the document's department (docPackage).
+     */
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<List<DocumentResponse>>>> getAllDocuments(
-            // Newest first, like every other list: findAllActive has no ORDER BY, so without this
-            // Postgres returned heap order and a fresh upload landed on the last page.
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) DocStatus status,
+            @RequestParam(required = false) UUID categoryId,
+            @RequestParam(required = false) UUID departmentId,
+            // Newest first, like every other list: without a sort Postgres returns heap order and
+            // a fresh upload lands on the last page.
             @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return ResponseEntity.ok(ApiResponse.success(documentService.getAll(pageable)));
+        return ResponseEntity.ok(ApiResponse.success(
+                documentService.getAll(q, status, categoryId, departmentId, pageable)));
     }
 
     @DeleteMapping("/{id}")

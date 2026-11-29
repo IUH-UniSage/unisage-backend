@@ -344,6 +344,13 @@ public class DataInitializer implements CommandLineRunner {
                 "/conversations/**", PermissionMethod.DELETE, ResourceType.CONVERSATION,
                 "Xóa hội thoại"),
 
+            def(PredefinedPermissions.CONVERSATION_ADMIN_ALL,
+                "/admin/conversations/**", PermissionMethod.ALL, ResourceType.CONVERSATION,
+                "Toàn quyền quản lý hội thoại của người dùng"),
+            def(PredefinedPermissions.CONVERSATION_ADMIN_READ,
+                "/admin/conversations/**", PermissionMethod.GET, ResourceType.CONVERSATION,
+                "Xem hội thoại của người dùng"),
+
             // ── Message ──────────────────────────────────────────────────
             def(PredefinedPermissions.MESSAGE_ALL,
                 "/messages/**", PermissionMethod.ALL, ResourceType.MESSAGE,

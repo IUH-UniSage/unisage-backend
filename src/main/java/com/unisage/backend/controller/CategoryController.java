@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import com.unisage.backend.dto.request.CategoryRequest;
 import com.unisage.backend.dto.response.ApiResponse;
 import com.unisage.backend.dto.response.CategoryResponse;
+import com.unisage.backend.dto.response.PublicCategoryResponse;
 import com.unisage.backend.service.category.CategoryService;
 
 import jakarta.validation.Valid;
@@ -27,6 +28,11 @@ public class CategoryController {
             @Valid @RequestBody CategoryRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(categoryService.createCategory(request)));
+    }
+
+    @GetMapping("/public")
+    public ResponseEntity<ApiResponse<List<PublicCategoryResponse>>> getPublicCategories() {
+        return ResponseEntity.ok(ApiResponse.success(categoryService.getPublicCategories()));
     }
 
     @GetMapping("/{id}")

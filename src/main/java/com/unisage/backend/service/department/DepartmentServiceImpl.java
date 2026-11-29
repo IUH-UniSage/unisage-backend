@@ -1,8 +1,10 @@
 package com.unisage.backend.service.department;
 
+import java.text.Collator;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -146,7 +148,7 @@ public class DepartmentServiceImpl implements DepartmentService {
 
     @Override
     public List<DepartmentResponse> getAllRoots(Boolean isActive) {
-        List<Department> all = sortedByCreation(departmentRepository.findAllByIsActive(isActive));
+        List<Department> all = sortedByName(departmentRepository.findAllByIsActive(isActive));
         Map<UUID, List<Department>> childrenByParent = groupByParent(all);
 
         // With an isActive filter a node's parent may be filtered out; show that node at the top
@@ -160,7 +162,7 @@ public class DepartmentServiceImpl implements DepartmentService {
 
     @Override
     public List<DepartmentResponse> getChildren(UUID parentId, Boolean isActive) {
-        List<Department> all = sortedByCreation(departmentRepository.findAllByIsActive(isActive));
+        List<Department> all = sortedByName(departmentRepository.findAllByIsActive(isActive));
         Map<UUID, List<Department>> childrenByParent = groupByParent(all);
 
         List<Department> directChildren = childrenByParent.getOrDefault(parentId, List.of());
@@ -170,14 +172,15 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
 
     /**
-     * Oldest first, name as tie-break. groupByParent keeps this order inside every sibling list, so
-     * the same rule holds at every level and each child stays right under its parent.
+     * By name in Vietnamese alphabetical order ("Đ" right after "D", not after "Z").
+     * groupByParent keeps this order inside every sibling list, so the same rule holds at every
+     * level and each child stays right under its parent.
      */
-    private static List<Department> sortedByCreation(List<Department> departments) {
+    private static List<Department> sortedByName(List<Department> departments) {
+        // Collator is not thread-safe, so each call gets its own.
+        Collator vietnamese = Collator.getInstance(Locale.forLanguageTag("vi-VN"));
         return departments.stream()
-                .sorted(Comparator.comparing(Department::getCreatedAt,
-                                Comparator.nullsLast(Comparator.naturalOrder()))
-                        .thenComparing(Department::getName, String.CASE_INSENSITIVE_ORDER))
+                .sorted(Comparator.comparing(Department::getName, Comparator.nullsLast(vietnamese::compare)))
                 .toList();
     }
 
@@ -228,7 +231,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
 
     private DepartmentResponse toResponse(Department department) {
-        List<Department> children = departmentRepository.findByParentId(department.getId());
+        List<Department> children = sortedByName(departmentRepository.findByParentId(department.getId()));
         List<DepartmentNodeResponse> childNodes = children.stream()
                 .map(this::toNode)
                 .collect(Collectors.toList());
@@ -251,7 +254,7 @@ public class DepartmentServiceImpl implements DepartmentService {
     }
 
     private DepartmentNodeResponse toNode(Department department) {
-        List<Department> children = departmentRepository.findByParentId(department.getId());
+        List<Department> children = sortedByName(departmentRepository.findByParentId(department.getId()));
         List<DepartmentNodeResponse> childNodes = children.stream()
                 .map(this::toNode)
                 .collect(Collectors.toList());

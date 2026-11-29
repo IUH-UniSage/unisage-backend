@@ -49,6 +49,10 @@ public final class PredefinedPublicPaths {
             // session) is checked in CalculationFeedbackServiceImpl, like /messages/turn.
             new PublicPath("POST", "/messages/*/calculation-feedback"),
             new PublicPath("GET", "/messages/conversation/**"),
+            // Public knowledge library: lists only public, published documents
+            // (DocumentServiceImpl.getPublicLibrary).
+            new PublicPath("GET", "/documents/public"),
+            new PublicPath("GET", "/categories/public"),
             // Chat citations: open the file behind a cited source, for guests too. Returns only a
             // preview/download URL for one document (no admin fields); a private document is
             // refused unless the caller's department access clears it

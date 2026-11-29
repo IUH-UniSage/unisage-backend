@@ -59,7 +59,7 @@ public enum ErrorCode {
     USER_CODE_IMMUTABLE(HttpStatus.BAD_REQUEST, 2170, "Mã GV/SV không thể thay đổi sau khi tạo!"),
     TICKET_TYPE_MESSAGE_MISMATCH(HttpStatus.BAD_REQUEST, 2171,
             "Loại yêu cầu không phù hợp: yêu cầu chung (Hỏi đáp chung, Tài khoản và đăng nhập, Khác) không gắn "
-                    + "với tin nhắn, còn báo cáo câu trả lời của AI phải chọn đúng tin nhắn cần báo cáo."),
+                    + "với tin nhắn, còn góp ý về câu trả lời của AI phải chọn đúng tin nhắn cần góp ý về."),
     USER_LEAF_DEPARTMENT_REQUIRED(HttpStatus.BAD_REQUEST, 2169,
             "Người dùng phải thuộc ít nhất một phòng ban cấp cuối."),
     ROLE_EXISTED(HttpStatus.BAD_REQUEST, 2119, "Vai trò này đã tồn tại!"),
@@ -77,7 +77,7 @@ public enum ErrorCode {
     MESSAGE_CONTENT_CONFLICT(HttpStatus.CONFLICT, 2137, "Tin nhắn đã được hoàn tất trước đó với nội dung khác."),
     CURRENT_PASSWORD_INCORRECT(HttpStatus.BAD_REQUEST, 2138, "Mật khẩu hiện tại không chính xác."),
     TICKET_ALREADY_EXISTS(HttpStatus.BAD_REQUEST, 2140, "Tin nhắn này đã có yêu cầu hỗ trợ."),
-    TICKET_MESSAGE_INVALID(HttpStatus.BAD_REQUEST, 2141, "Chỉ có thể báo cáo câu trả lời của trợ lý trong hội thoại của bạn."),
+    TICKET_MESSAGE_INVALID(HttpStatus.BAD_REQUEST, 2141, "Chỉ có thể góp ý về câu trả lời của trợ lý trong hội thoại của bạn."),
     TICKET_INVALID_STATUS_TRANSITION(HttpStatus.BAD_REQUEST, 2142, "Yêu cầu hỗ trợ đã đóng, không thể thay đổi nữa."),
     TICKET_RESOLUTION_REQUIRED(HttpStatus.BAD_REQUEST, 2143, "Cần nhập nội dung phản hồi khi đánh dấu đã giải quyết."),
     SYSTEM_CONFIG_INVALID_VALUE(HttpStatus.BAD_REQUEST, 2146, "Giá trị cấu hình không hợp lệ với kiểu dữ liệu của cấu hình này."),

@@ -12,8 +12,12 @@ import com.unisage.backend.dto.response.CitationDocumentResponse;
 import com.unisage.backend.dto.response.DocumentResponse;
 import com.unisage.backend.dto.response.DocumentVersionResponse;
 import com.unisage.backend.dto.response.PageResponse;
+import com.unisage.backend.dto.response.PublicDocumentResponse;
+import com.unisage.backend.entity.enums.DocStatus;
 
 public interface DocumentService {
+
+    List<PublicDocumentResponse> getPublicLibrary();
 
     DocumentResponse createDocument(CreateDocumentRequest request);
 
@@ -25,7 +29,8 @@ public interface DocumentService {
 
     CitationDocumentResponse getCitationById(UUID id);
 
-    PageResponse<List<DocumentResponse>> getAll(Pageable pageable);
+    PageResponse<List<DocumentResponse>> getAll(String q, DocStatus status, UUID categoryId, UUID departmentId,
+                                                Pageable pageable);
 
     void softDelete(UUID id);
 
