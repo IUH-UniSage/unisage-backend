@@ -62,20 +62,21 @@ class DepartmentServiceIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void siblingsAreOrderedByCreationAtEveryLevel() {
+    void siblingsAreOrderedByVietnameseNameAtEveryLevel() {
         UUID root = create("ZZ Gốc", null);
-        UUID b = create("B lớp 1", root);
-        UUID a = create("A lớp 1", root);
-        UUID b2 = create("Y lớp 2", b);
-        UUID b1 = create("X lớp 2", b);
+        UUID e = create("E lớp 1", root);
+        UUID dd = create("Đ lớp 1", root);
+        UUID d = create("D lớp 1", root);
+        UUID y = create("Y lớp 2", d);
+        UUID x = create("x lớp 2", d);
 
         DepartmentResponse tree = departmentService.getAllRoots(null).stream()
-                .filter(d -> d.id().equals(root)).findFirst().orElseThrow();
+                .filter(node -> node.id().equals(root)).findFirst().orElseThrow();
 
-        assertThat(tree.children()).extracting(c -> c.id()).containsExactly(b, a);
-        assertThat(tree.children().get(0).children()).extracting(c -> c.id()).containsExactly(b2, b1);
+        assertThat(tree.children()).extracting(c -> c.id()).containsExactly(d, dd, e);
+        assertThat(tree.children().get(0).children()).extracting(c -> c.id()).containsExactly(x, y);
         assertThat(departmentService.getChildren(root, null)).extracting(DepartmentResponse::id)
-                .containsExactly(b, a);
+                .containsExactly(d, dd, e);
     }
 
     @Test
