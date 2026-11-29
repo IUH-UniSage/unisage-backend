@@ -16,9 +16,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.unisage.backend.dto.response.AdminConversationDetailResponse;
 import com.unisage.backend.dto.response.AdminConversationResponse;
+import com.unisage.backend.dto.response.AdminConversationTraceResponse;
 import com.unisage.backend.dto.response.ApiResponse;
 import com.unisage.backend.dto.response.PageResponse;
 import com.unisage.backend.service.conversation.AdminConversationService;
+import com.unisage.backend.service.conversation.AdminConversationTraceService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -32,6 +34,7 @@ import lombok.RequiredArgsConstructor;
 public class AdminConversationController {
 
     private final AdminConversationService adminConversationService;
+    private final AdminConversationTraceService adminConversationTraceService;
 
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<List<AdminConversationResponse>>>> search(
@@ -46,6 +49,12 @@ public class AdminConversationController {
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<AdminConversationDetailResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.success(adminConversationService.getById(id)));
+    }
+
+    /** Chunks behind each answer, with the owner's and the documents' permissions. */
+    @GetMapping("/{id}/trace")
+    public ResponseEntity<ApiResponse<AdminConversationTraceResponse>> getTrace(@PathVariable UUID id) {
+        return ResponseEntity.ok(ApiResponse.success(adminConversationTraceService.getTrace(id)));
     }
 
     @DeleteMapping("/{id}")

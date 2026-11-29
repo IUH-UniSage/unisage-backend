@@ -95,6 +95,31 @@ class AdminConversationIntegrationTest {
         assertThat(detail.get("conversation").get("title").asText()).isEqualTo("Đăng ký học phần");
         assertThat(detail.get("messages").size()).isZero();
 
+        // One answer traced to a document that no longer exists, and one to a private document
+        // the owner has no grant for.
+        UUID answerId = UUID.randomUUID();
+        UUID documentId = UUID.randomUUID();
+        UUID missingId = UUID.randomUUID();
+        jdbc.update("INSERT INTO documents (id, created_at, is_active, department_id, title, source_url, "
+                + "file_type, is_public, status, version) SELECT ?, now(), true, d.id, 'Quy chế nội bộ', 'k', "
+                + "'pdf', false, 'COMPLETED', 1 FROM departments d LIMIT 1", documentId);
+        jdbc.update("INSERT INTO messages (id, created_at, is_active, conversation_id, role, content, status) "
+                + "VALUES (?, now(), true, ?, 'ASSISTANT', 'Trả lời', 'COMPLETED')", answerId, conversation.getId());
+        jdbc.update("INSERT INTO message_traces (message_id, trace_id, chunks, web_sources, created_at) "
+                + "VALUES (?, 't-1', CAST(? AS jsonb), '[]'::jsonb, now())", answerId,
+                "[{\"documentId\":\"" + documentId + "\",\"content\":\"đoạn\"},{\"documentId\":\""
+                        + missingId + "\"}]");
+        jdbc.update("DELETE FROM user_department_access WHERE user_id = ?", userId);
+
+        assertThat(status(HttpMethod.GET, path + "/trace", userJwt)).isEqualTo(403);
+        JsonNode trace = data(call(HttpMethod.GET, path + "/trace", adminJwt, null));
+        assertThat(trace.get("owner").get("roleName").asText()).isEqualTo("USER");
+        assertThat(trace.get("answers").get(0).get("traceId").asText()).isEqualTo("t-1");
+        assertThat(trace.get("answers").get(0).get("chunks").get(0).get("content").asText()).isEqualTo("đoạn");
+        assertThat(trace.get("documents").get(0).get("allowed").asBoolean()).isFalse();
+        assertThat(trace.get("documents").get(0).get("reason").asText()).isEqualTo("NO_DEPARTMENT_GRANT");
+        assertThat(trace.get("documents").get(1).get("reason").asText()).isEqualTo("DOCUMENT_NOT_FOUND");
+
         assertThat(status(HttpMethod.DELETE, path, adminJwt)).isEqualTo(200);
         assertThat(data(call(HttpMethod.GET, "/admin/conversations?deleted=true", adminJwt, null))
                 .get("data").get(0).get("deletedAt").isNull()).isFalse();
