@@ -21,6 +21,11 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
 
     List<Message> findByConversationIdOrderByCreatedAtAsc(UUID conversationId);
 
+    /** {@code [conversationId, messageCount]} rows; a conversation with no message has no row. */
+    @Query("SELECT m.conversation.id, COUNT(m) FROM Message m WHERE m.conversation.id IN :ids "
+            + "GROUP BY m.conversation.id")
+    List<Object[]> countByConversationIds(@Param("ids") Collection<UUID> ids);
+
     /**
      * Row-locks the message for a read-modify-write of its {@code metadata} jsonb (clarification
      * cancel, calculation feedback) so two concurrent writers cannot drop each other's keys.

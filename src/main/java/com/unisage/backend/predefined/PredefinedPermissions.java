@@ -98,6 +98,11 @@ public final class PredefinedPermissions {
     public static final String CONVERSATION_CREATE = "CONVERSATION_CREATE";
     public static final String CONVERSATION_DELETE = "CONVERSATION_DELETE";
 
+    // ─── Conversation administration (everyone's conversations) ───────────
+    // Separate names and path from CONVERSATION_*: end users hold CONVERSATION_ALL.
+    public static final String CONVERSATION_ADMIN_ALL  = "CONVERSATION_ADMIN_ALL";
+    public static final String CONVERSATION_ADMIN_READ = "CONVERSATION_ADMIN_READ";
+
     // ─── Message ──────────────────────────────────────────────────────────
     public static final String MESSAGE_ALL    = "MESSAGE_ALL";
     public static final String MESSAGE_READ   = "MESSAGE_READ";
