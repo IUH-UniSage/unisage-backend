@@ -1,5 +1,7 @@
 package com.unisage.backend.repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,4 +14,6 @@ public interface RequestUsageLogRepository
         extends JpaRepository<RequestUsageLog, UUID>, JpaSpecificationExecutor<RequestUsageLog> {
 
     Optional<RequestUsageLog> findByRequestId(UUID requestId);
+
+    List<RequestUsageLog> findByAssistantMessageIdIn(Collection<UUID> messageIds);
 }

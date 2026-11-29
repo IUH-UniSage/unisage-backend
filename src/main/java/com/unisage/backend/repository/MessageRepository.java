@@ -8,7 +8,12 @@ import java.util.UUID;
 
 import jakarta.persistence.LockModeType;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -16,8 +21,14 @@ import org.springframework.data.repository.query.Param;
 
 import com.unisage.backend.entity.Message;
 import com.unisage.backend.entity.enums.MsgRole;
+import com.unisage.backend.entity.enums.MsgStatus;
 
-public interface MessageRepository extends JpaRepository<Message, UUID> {
+public interface MessageRepository extends JpaRepository<Message, UUID>, JpaSpecificationExecutor<Message> {
+
+    /** The admin message search shows each hit's conversation and owner. */
+    @Override
+    @EntityGraph(attributePaths = {"conversation", "conversation.user"})
+    Page<Message> findAll(Specification<Message> spec, Pageable pageable);
 
     List<Message> findByConversationIdOrderByCreatedAtAsc(UUID conversationId);
 
@@ -25,6 +36,12 @@ public interface MessageRepository extends JpaRepository<Message, UUID> {
     @Query("SELECT m.conversation.id, COUNT(m) FROM Message m WHERE m.conversation.id IN :ids "
             + "GROUP BY m.conversation.id")
     List<Object[]> countByConversationIds(@Param("ids") Collection<UUID> ids);
+
+    /** Like {@link #countByConversationIds}, for the messages in {@code status}. */
+    @Query("SELECT m.conversation.id, COUNT(m) FROM Message m WHERE m.conversation.id IN :ids "
+            + "AND m.status = :status GROUP BY m.conversation.id")
+    List<Object[]> countByConversationIdsAndStatus(
+            @Param("ids") Collection<UUID> ids, @Param("status") MsgStatus status);
 
     /**
      * Row-locks the message for a read-modify-write of its {@code metadata} jsonb (clarification

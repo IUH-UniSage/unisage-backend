@@ -52,8 +52,22 @@ public class ConversationController {
             writeGuestSessionCookie(httpResponse, resolution.rawToken());
         }
 
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success(conversationService.create(request, ownerId, guestSession)));
+        ConversationResponse created = conversationService.create(request, ownerId, guestSession);
+        conversationService.recordClient(
+                created.id(), clientIp(httpRequest), httpRequest.getHeader(HttpHeaders.USER_AGENT));
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(created));
+    }
+
+    /**
+     * The first hop of {@code X-Forwarded-For} (the gateway sets it), like the agent resolves it.
+     * A client can forge it, so it is shown to administrators and never used to decide anything.
+     */
+    private static String clientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 
     /**

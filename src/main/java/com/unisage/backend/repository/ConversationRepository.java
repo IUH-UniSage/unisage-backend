@@ -26,6 +26,11 @@ public interface ConversationRepository
     @EntityGraph(attributePaths = "user")
     Page<Conversation> findAll(Specification<Conversation> spec, Pageable pageable);
 
+    /** A bulk UPDATE like {@link #pin}, so recording it does not bump {@code updated_at}. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE Conversation c SET c.clientIp = :ip, c.userAgent = :userAgent WHERE c.id = :id")
+    int recordClient(@Param("id") UUID id, @Param("ip") String ip, @Param("userAgent") String userAgent);
+
     /** Pinned first (newest pin first), then the rest by last update. */
     @Query("SELECT c FROM Conversation c WHERE c.user.id = :userId AND c.deletedAt IS NULL "
             + "ORDER BY c.pinnedAt DESC NULLS LAST, c.updatedAt DESC")

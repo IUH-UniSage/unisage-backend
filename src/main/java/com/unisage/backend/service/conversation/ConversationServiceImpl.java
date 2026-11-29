@@ -49,6 +49,16 @@ public class ConversationServiceImpl implements ConversationService {
     }
 
     @Override
+    @Transactional
+    public void recordClient(UUID conversationId, String ip, String userAgent) {
+        conversationRepository.recordClient(conversationId, cut(ip, 64), cut(userAgent, 512));
+    }
+
+    private static String cut(String value, int max) {
+        return value == null || value.length() <= max ? value : value.substring(0, max);
+    }
+
+    @Override
     public List<ConversationResponse> getByUser(UUID userId) {
         return conversationRepository.findActiveByUserId(userId).stream()
                 .map(this::toResponse)

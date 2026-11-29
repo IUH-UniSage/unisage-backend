@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 
 import com.unisage.backend.dto.response.AdminConversationTraceResponse;
 import com.unisage.backend.dto.response.AdminConversationTraceResponse.AccessReason;
+import com.unisage.backend.dto.response.AdminConversationTraceResponse.AnswerUsage;
+import com.unisage.backend.dto.response.AdminConversationTraceResponse.Step;
 import com.unisage.backend.dto.response.AdminConversationTraceResponse.AnswerTrace;
 import com.unisage.backend.dto.response.AdminConversationTraceResponse.DepartmentGrant;
 import com.unisage.backend.dto.response.AdminConversationTraceResponse.DocumentAccess;
@@ -23,6 +25,8 @@ import com.unisage.backend.entity.Department;
 import com.unisage.backend.entity.Document;
 import com.unisage.backend.entity.Message;
 import com.unisage.backend.entity.MessageTrace;
+import com.unisage.backend.entity.RequestUsageLine;
+import com.unisage.backend.entity.RequestUsageLog;
 import com.unisage.backend.entity.User;
 import com.unisage.backend.exception.AppException;
 import com.unisage.backend.exception.ErrorCode;
@@ -31,6 +35,8 @@ import com.unisage.backend.repository.ConversationRepository;
 import com.unisage.backend.repository.DocumentRepository;
 import com.unisage.backend.repository.MessageRepository;
 import com.unisage.backend.repository.MessageTraceRepository;
+import com.unisage.backend.repository.RequestUsageLineRepository;
+import com.unisage.backend.repository.RequestUsageLogRepository;
 import com.unisage.backend.repository.UserDepartmentAccessRepository;
 
 import jakarta.transaction.Transactional;
@@ -45,6 +51,8 @@ public class AdminConversationTraceService {
     private final MessageTraceRepository messageTraceRepository;
     private final DocumentRepository documentRepository;
     private final UserDepartmentAccessRepository userDepartmentAccessRepository;
+    private final RequestUsageLogRepository requestUsageLogRepository;
+    private final RequestUsageLineRepository requestUsageLineRepository;
 
     @Transactional
     public AdminConversationTraceResponse getTrace(UUID conversationId) {
@@ -64,7 +72,35 @@ public class AdminConversationTraceService {
                 .toList();
 
         Owner owner = ownerOf(conversation.getUser());
-        return new AdminConversationTraceResponse(owner, answers, documentsOf(answers, owner));
+        return new AdminConversationTraceResponse(
+                owner, answers, documentsOf(answers, owner), usagesOf(messageIds));
+    }
+
+    private List<AnswerUsage> usagesOf(List<UUID> messageIds) {
+        if (messageIds.isEmpty()) {
+            return List.of();
+        }
+        List<RequestUsageLog> logs = requestUsageLogRepository.findByAssistantMessageIdIn(messageIds);
+        if (logs.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, List<RequestUsageLine>> lines = requestUsageLineRepository
+                .findByUsageLogIdInOrderBySeq(logs.stream().map(RequestUsageLog::getId).toList())
+                .stream()
+                .collect(Collectors.groupingBy(line -> line.getUsageLog().getId()));
+        return logs.stream()
+                .map(log -> new AnswerUsage(
+                        log.getAssistantMessage().getId(),
+                        log.getTotalInputTokens(),
+                        log.getTotalOutputTokens(),
+                        log.getTotalCostUsd(),
+                        log.getLatencyMs(),
+                        lines.getOrDefault(log.getId(), List.of()).stream()
+                                .map(line -> new Step(line.getNodeName(), line.getModelName(),
+                                        line.getInputTokens(), line.getOutputTokens(), line.getLatencyMs(),
+                                        line.getStatus(), line.getErrorCode()))
+                                .toList()))
+                .toList();
     }
 
     /** Mirrors AuthServiceImpl's department_access claim: exact departments, SUPER_ADMIN sees all. */
