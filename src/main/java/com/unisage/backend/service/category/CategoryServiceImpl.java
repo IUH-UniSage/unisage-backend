@@ -7,10 +7,12 @@ import org.springframework.stereotype.Service;
 
 import com.unisage.backend.dto.request.CategoryRequest;
 import com.unisage.backend.dto.response.CategoryResponse;
+import com.unisage.backend.dto.response.PublicCategoryResponse;
 import com.unisage.backend.entity.Category;
 import com.unisage.backend.exception.AppException;
 import com.unisage.backend.exception.ErrorCode;
 import com.unisage.backend.repository.CategoryRepository;
+import com.unisage.backend.repository.DocumentRepository;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,11 @@ import lombok.RequiredArgsConstructor;
 public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
+
+    @Override
+    public List<PublicCategoryResponse> getPublicCategories() {
+        return categoryRepository.findPublicLibraryCategories(DocumentRepository.PUBLIC_LIBRARY_STATUSES);
+    }
 
     @Override
     @Transactional

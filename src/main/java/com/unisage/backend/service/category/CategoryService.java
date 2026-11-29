@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import com.unisage.backend.dto.request.CategoryRequest;
 import com.unisage.backend.dto.response.CategoryResponse;
+import com.unisage.backend.dto.response.PublicCategoryResponse;
 
 public interface CategoryService {
 
@@ -17,4 +18,6 @@ public interface CategoryService {
     List<CategoryResponse> getAllCategory();
 
     void deleteCategory(UUID id);
+
+    List<PublicCategoryResponse> getPublicCategories();
 }
