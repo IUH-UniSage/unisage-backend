@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.unisage.backend.config.SingletonTasks;
 import com.unisage.backend.dto.request.PostgresRestoreRequest;
 import com.unisage.backend.entity.BackupRun;
 import com.unisage.backend.entity.RestoreRun;
@@ -345,7 +346,7 @@ public class PostgresRestoreService {
     }
 
     /** A restart mid-way leaves rows RUNNING and jobs PREPARING that nothing will finish. */
-    @EventListener(ApplicationReadyEvent.class)
+    @EventListener(classes = ApplicationReadyEvent.class, condition = SingletonTasks.LISTENER_CONDITION)
     public void failInterruptedRestores() {
         if (jobs.isConfigured()) {
             for (JobStatus job : jobs.all()) {

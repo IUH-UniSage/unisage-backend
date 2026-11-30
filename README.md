@@ -94,6 +94,13 @@ thể không chạy dù giao diện SystemSetting vẫn hiển thị lịch.
 Không kiểm tra restore trực tiếp trên database đang sử dụng. Hãy restore thử trên
 một PostgreSQL cô lập trước khi xem một bộ backup là đã được xác nhận hoàn chỉnh.
 
+## Chạy nhiều bản backend
+
+Các job `@Scheduled`, seed `DataInitializer` và việc đánh FAILED các backup/restore bị
+gián đoạn lúc khởi động chỉ được chạy ở một bản. Biến `APP_SINGLETON_TASKS_ENABLED`
+(mặc định `true`) bật/tắt toàn bộ phần này. Khi chạy nhiều bản (k3s StatefulSet), chỉ pod
+`backend-0` đặt `true`, các pod còn lại đặt `false` và chỉ phục vụ request.
+
 ## Chạy production trên k3s (Cloudflare Tunnel)
 
 Kubelet gọi thẳng vào pod ở cổng `8401` (không qua Gateway, không có JWT). Hai đường dẫn

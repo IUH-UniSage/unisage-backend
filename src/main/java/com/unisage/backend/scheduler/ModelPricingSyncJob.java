@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import com.unisage.backend.config.SingletonTasks;
 import com.unisage.backend.exception.AppException;
 import com.unisage.backend.service.pricing.ModelPricingSyncService;
 
@@ -37,7 +38,7 @@ public class ModelPricingSyncJob {
      * has prices (synced earlier, or a manual override) is left untouched; the cron job and the
      * "Đồng bộ ngay" button own re-syncing after that.
      */
-    @EventListener(ApplicationReadyEvent.class)
+    @EventListener(classes = ApplicationReadyEvent.class, condition = SingletonTasks.LISTENER_CONDITION)
     public void syncOnFirstRun() {
         if (!syncOnStartup) {
             return;
