@@ -5,17 +5,19 @@ import com.unisage.backend.repository.UserRepository;
 import com.unisage.backend.security.UserPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.AntPathMatcher;
 
 import com.unisage.backend.predefined.PredefinedPublicPaths.PublicPath;
@@ -29,20 +31,41 @@ import static com.unisage.backend.predefined.PredefinedPublicPaths.AUTHENTICATED
 import static com.unisage.backend.predefined.PredefinedPublicPaths.PUBLIC_PATHS;
 
 @Component
-@RequiredArgsConstructor
 @Slf4j
 @FieldDefaults(makeFinal = true, level = AccessLevel.PRIVATE)
 public class DynamicAuthorizationManager implements AuthorizationManager<RequestAuthorizationContext> {
 
     UserRepository userRepository;
+    /**
+     * Read-only transaction for the user/permission lookup only. Not {@code @Transactional} on
+     * {@link #check}: opening a JPA transaction takes a DB connection, so public paths (the
+     * kubelet liveness probe in particular) would fail with a 500 whenever the database is down.
+     */
+    TransactionOperations readOnlyTransaction;
     AntPathMatcher pathMatcher = new AntPathMatcher();
 
     @NonFinal
     @Value("${server.servlet.context-path:}")
     String contextPath;
 
+    @Autowired
+    public DynamicAuthorizationManager(UserRepository userRepository,
+                                       PlatformTransactionManager transactionManager) {
+        this(userRepository, readOnly(transactionManager));
+    }
+
+    DynamicAuthorizationManager(UserRepository userRepository, TransactionOperations readOnlyTransaction) {
+        this.userRepository = userRepository;
+        this.readOnlyTransaction = readOnlyTransaction;
+    }
+
+    private static TransactionOperations readOnly(PlatformTransactionManager transactionManager) {
+        TransactionTemplate template = new TransactionTemplate(transactionManager);
+        template.setReadOnly(true);
+        return template;
+    }
+
     @Override
-    @Transactional(readOnly = true)
     public AuthorizationDecision check(Supplier<Authentication> authSupplier,
                                        RequestAuthorizationContext context) {
 
@@ -68,7 +91,18 @@ public class DynamicAuthorizationManager implements AuthorizationManager<Request
                 log.debug("Public path — granted: {}", normalizedPath);
                 return new AuthorizationDecision(true);
             }
+        } catch (Exception e) {
+            log.error("Error during dynamic authorization check", e);
+            return new AuthorizationDecision(false);
+        }
 
+        // As before, a failure to open the transaction (DB down) propagates; errors inside it deny.
+        return readOnlyTransaction.execute(status -> checkPermission(authSupplier, normalizedPath, httpMethod));
+    }
+
+    private AuthorizationDecision checkPermission(Supplier<Authentication> authSupplier,
+                                                  String normalizedPath, String httpMethod) {
+        try {
             Authentication auth = authSupplier.get();
             if (auth == null || !auth.isAuthenticated()
                     || "anonymousUser".equals(auth.getPrincipal())) {

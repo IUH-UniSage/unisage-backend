@@ -39,6 +39,10 @@ public final class PredefinedPublicPaths {
             new PublicPath("*", "/webjars/**"),
             // Actuator health
             new PublicPath("*", "/actuator/health"),
+            // Kubelet liveness/readiness probes (k3s): hit the pod directly, no JWT. Listed one by
+            // one rather than /actuator/health/** so other health groups/components stay closed.
+            new PublicPath("GET", "/actuator/health/liveness"),
+            new PublicPath("GET", "/actuator/health/readiness"),
             // Guest chat — anonymous conversation/message creation & history read.
             // Everything else on these resources (list-by-user, delete, claim) stays RBAC-gated.
             new PublicPath("POST", "/conversations"),

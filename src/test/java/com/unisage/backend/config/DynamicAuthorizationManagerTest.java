@@ -13,6 +13,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionOperations;
 
 import com.unisage.backend.entity.Role;
 import com.unisage.backend.entity.User;
@@ -33,7 +34,7 @@ class DynamicAuthorizationManagerTest {
     @BeforeEach
     void setUp() {
         userRepository = mock(UserRepository.class);
-        manager = new DynamicAuthorizationManager(userRepository);
+        manager = new DynamicAuthorizationManager(userRepository, TransactionOperations.withoutTransaction());
         ReflectionTestUtils.setField(manager, "contextPath", "/api/v1");
     }
 
