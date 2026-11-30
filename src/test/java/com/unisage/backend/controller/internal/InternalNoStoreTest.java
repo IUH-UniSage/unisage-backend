@@ -85,7 +85,8 @@ class InternalNoStoreTest {
         String path = endpoint.get("path").asText()
                 .replace("{collection}", "unisage_chunks")
                 .replace("{id}", "00000000-0000-0000-0000-000000000000")
-                .replace("{jobId}", "00000000-0000-0000-0000-000000000000");
+                .replace("{jobId}", "00000000-0000-0000-0000-000000000000")
+                .replace("{runId}", "00000000-0000-0000-0000-000000000000");
         String url = "http://localhost:" + port + basePath + path;
         HttpMethod method = HttpMethod.valueOf(endpoint.get("method").asText());
 
