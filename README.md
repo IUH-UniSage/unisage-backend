@@ -94,6 +94,51 @@ thể không chạy dù giao diện SystemSetting vẫn hiển thị lịch.
 Không kiểm tra restore trực tiếp trên database đang sử dụng. Hãy restore thử trên
 một PostgreSQL cô lập trước khi xem một bộ backup là đã được xác nhận hoàn chỉnh.
 
+## Chạy production trên k3s (Cloudflare Tunnel)
+
+Kubelet gọi thẳng vào pod ở cổng `8401` (không qua Gateway, không có JWT). Hai đường dẫn
+probe là public (`PredefinedPublicPaths`):
+
+| Probe | Đường dẫn | Kiểm tra |
+| --- | --- | --- |
+| liveness | `GET /api/v1/actuator/health/liveness` | Chỉ `livenessState`: vẫn 200 khi agent, gateway, MinIO hay DB chết, nên pod không bị restart vì service khác. |
+| readiness | `GET /api/v1/actuator/health/readiness` | `readinessState` + `db`: 200 khi DB lên, 503 khi DB không kết nối được. |
+
+`/api/v1/actuator/health` giữ nguyên như cũ (tổng hợp cả agent/gateway/minio/redis, chỉ trả
+`status`), không dùng làm probe. Khi DB chết, readiness chờ tối đa
+`spring.datasource.hikari.connection-timeout` (30 giây) mới trả 503, nên `timeoutSeconds` của
+probe ngắn hơn thì kubelet tính là timeout, kết quả vẫn là not-ready.
+
+Biến môi trường cho production (ngoài các biến DB/JWT/MinIO thông thường):
+
+```ini
+APP_PROFILE=prod
+# Profile prod không khởi động nếu thiếu 2 biến này: secret >= 32 ký tự, khác giá trị mặc định
+INTERNAL_SECRET_KEY=...
+INTERNAL_ALLOWED_CIDRS=10.42.0.0/16
+APP_COOKIE_SECURE=true
+MINIO_PUBLIC_ENDPOINT=https://unisage-files.bhub.id.vn
+BACKUP_WAL_ARCHIVE_DIR=
+BACKUP_RESTORE_DIR=
+```
+
+- `INTERNAL_ALLOWED_CIDRS=10.42.0.0/16`: dải pod CIDR của k3s. Chỉ áp cho `/internal/**`
+  (agent gọi thẳng backend); không chặn probe, kubelet gọi từ IP của node vẫn qua.
+- `APP_COOKIE_SECURE=true` (`app.cookie.secure`, dùng trong `CookieUtil`): cookie access/refresh
+  token và guest session có cờ `Secure`, vì người dùng vào qua HTTPS của Cloudflare. Để `false` chỉ khi dev bằng http.
+- `MINIO_PUBLIC_ENDPOINT`: host dùng để ký link tải file (presigned URL) cho trình duyệt. Việc
+  ký không gọi mạng tới host này vì region đã cố định qua `MINIO_REGION` (mặc định `us-east-1`).
+  Đừng đặt `MINIO_REGION` rỗng (khi đó SDK gọi GetBucketLocation qua tunnel); nếu MinIO server
+  cấu hình region khác thì đặt `MINIO_REGION` trùng với region đó.
+- `BACKUP_WAL_ARCHIVE_DIR` để trống: tắt Transaction Log. Lịch Transaction Log bị bỏ qua (chỉ
+  ghi một dòng WARN sau mỗi lần khởi động, khi sao lưu tự động và lịch Transaction Log đang bật), nút chạy tay WAL bị từ chối
+  (`BACKUP_TYPE_NOT_MANUAL`), restore theo thời điểm (PITR) không có. Full, Differential và
+  Qdrant vẫn chạy như thường.
+- `BACKUP_RESTORE_DIR` để trống: tắt restore Postgres từ app. Trang Bảo trì báo restore không
+  khả dụng, yêu cầu restore bị từ chối (`BACKUP_RESTORE_UNAVAILABLE`); lúc khởi động và mỗi
+  tick backup không quét thư mục restore nên không có lỗi lặp lại. Restore Qdrant không dùng
+  biến này.
+
 ## Database migration (Flyway)
 
 Schema được quản lý bằng Flyway thay vì để Hibernate tự sinh (`spring.jpa.hibernate.ddl-auto=validate`

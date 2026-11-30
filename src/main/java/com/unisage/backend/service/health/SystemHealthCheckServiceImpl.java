@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.boot.actuate.health.CompositeHealth;
 import org.springframework.boot.actuate.health.Health;
@@ -43,6 +44,13 @@ public class SystemHealthCheckServiceImpl implements SystemHealthCheckService {
 
     private static final TypeReference<Map<String, ComponentHealthResponse>> COMPONENTS_TYPE =
             new TypeReference<>() {};
+
+    /**
+     * Added to the registry by {@code management.endpoint.health.probes.enabled} (and auto-enabled
+     * on Kubernetes) for the kubelet probe groups. They describe this JVM, not a dependency, so they
+     * stay out of the admin components map.
+     */
+    private static final Set<String> PROBE_STATE_INDICATORS = Set.of("livenessState", "readinessState");
 
     private final HealthEndpoint healthEndpoint;
     private final SystemHealthCheckRepository systemHealthCheckRepository;
@@ -113,7 +121,11 @@ public class SystemHealthCheckServiceImpl implements SystemHealthCheckService {
     private Map<String, ComponentHealthResponse> flatten(HealthComponent root) {
         Map<String, ComponentHealthResponse> result = new LinkedHashMap<>();
         if (root instanceof CompositeHealth composite && composite.getComponents() != null) {
-            composite.getComponents().forEach((name, component) -> result.put(name, toComponentResponse(component)));
+            composite.getComponents().forEach((name, component) -> {
+                if (!PROBE_STATE_INDICATORS.contains(name)) {
+                    result.put(name, toComponentResponse(component));
+                }
+            });
         } else {
             result.put("system", toComponentResponse(root));
         }
