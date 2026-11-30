@@ -9,6 +9,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
+import com.unisage.backend.config.SingletonTasks;
 import com.unisage.backend.entity.BackupRun;
 import com.unisage.backend.entity.enums.BackupStatus;
 import com.unisage.backend.entity.enums.BackupType;
@@ -64,7 +65,7 @@ public class BackupRunRecorder {
     }
 
     /** A restart kills a backup mid-way; its row would otherwise stay RUNNING forever. */
-    @EventListener(ApplicationReadyEvent.class)
+    @EventListener(classes = ApplicationReadyEvent.class, condition = SingletonTasks.LISTENER_CONDITION)
     public void failInterruptedRuns() {
         List<BackupRun> interrupted = backupRunRepository.findByStatus(BackupStatus.RUNNING);
         for (BackupRun run : interrupted) {
