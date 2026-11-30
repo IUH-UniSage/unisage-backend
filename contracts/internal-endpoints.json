@@ -13,6 +13,10 @@
     { "method": "GET", "basePath": "/internal", "path": "/usage-logs/period-totals", "returnsSecret": false, "implemented": true },
     { "method": "GET", "basePath": "/internal", "path": "/model-pricing/snapshot", "returnsSecret": false, "implemented": true },
     { "method": "PATCH", "basePath": "/internal", "path": "/messages/{id}/clarification", "returnsSecret": false, "implemented": true },
-    { "method": "POST", "basePath": "/internal", "path": "/calculation-traces", "returnsSecret": false, "implemented": true }
+    { "method": "POST", "basePath": "/internal", "path": "/calculation-traces", "returnsSecret": false, "implemented": true },
+    { "method": "POST", "basePath": "/internal", "path": "/message-traces", "returnsSecret": false, "implemented": true },
+    { "method": "POST", "basePath": "/internal/embedding-reindex", "path": "/claim", "returnsSecret": true, "implemented": true },
+    { "method": "POST", "basePath": "/internal/embedding-reindex", "path": "/{runId}/progress", "returnsSecret": false, "implemented": true },
+    { "method": "POST", "basePath": "/internal/embedding-reindex", "path": "/{runId}/result", "returnsSecret": false, "implemented": true }
   ]
 }

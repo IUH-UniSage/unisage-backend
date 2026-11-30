@@ -28,6 +28,9 @@
     </scm>
     <properties>
         <java.version>17</java.version>
+        <!-- Boot 3.4.3 manages 1.20.5, whose docker-java client speaks API 1.32; Docker 29+ rejects
+             anything below 1.40. 1.21.4 defaults to API 1.44, so no api.version override is needed. -->
+        <testcontainers.version>1.21.4</testcontainers.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
     <dependencies>
@@ -204,7 +207,10 @@
                     <!-- One JVM per test class — avoids ThreadLocal state leaking between @SpringBootTest contexts. -->
                     <reuseForks>false</reuseForks>
                     <systemPropertyVariables>
-                        <app.model-pricing.sync-on-startup>true</app.model-pricing.sync-on-startup>
+                        <!-- Tests never call the real LiteLLM price map: no startup sync, and a dead loopback
+                             URL for anything else. ModelPricingSyncServiceImplTest points the URL at its own stub. -->
+                        <app.model-pricing.sync-on-startup>false</app.model-pricing.sync-on-startup>
+                        <app.model-pricing.source-url>http://127.0.0.1:9/litellm-disabled-in-tests.json</app.model-pricing.source-url>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
