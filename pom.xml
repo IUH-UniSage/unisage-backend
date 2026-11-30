@@ -207,7 +207,10 @@
                     <!-- One JVM per test class — avoids ThreadLocal state leaking between @SpringBootTest contexts. -->
                     <reuseForks>false</reuseForks>
                     <systemPropertyVariables>
-                        <app.model-pricing.sync-on-startup>true</app.model-pricing.sync-on-startup>
+                        <!-- Tests never call the real LiteLLM price map: no startup sync, and a dead loopback
+                             URL for anything else. ModelPricingSyncServiceImplTest points the URL at its own stub. -->
+                        <app.model-pricing.sync-on-startup>false</app.model-pricing.sync-on-startup>
+                        <app.model-pricing.source-url>http://127.0.0.1:9/litellm-disabled-in-tests.json</app.model-pricing.source-url>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
