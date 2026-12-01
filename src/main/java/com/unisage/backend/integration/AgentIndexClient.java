@@ -18,6 +18,7 @@ import org.springframework.web.client.RestTemplate;
 
 import com.unisage.backend.exception.AppException;
 import com.unisage.backend.exception.ErrorCode;
+import com.unisage.backend.logging.RequestIdPropagationInterceptor;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -52,6 +53,7 @@ public class AgentIndexClient {
                         .build());
         factory.setReadTimeout(Duration.ofMillis(timeoutMs));
         this.restTemplate = new RestTemplate(factory);
+        this.restTemplate.getInterceptors().add(new RequestIdPropagationInterceptor());
         this.baseUrl = baseUrl.replaceAll("/+$", "");
         this.internalSecret = internalSecret;
     }

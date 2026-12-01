@@ -1,7 +1,10 @@
 package com.unisage.backend.exception;
 
 import com.unisage.backend.dto.response.ApiResponse;
+import com.unisage.backend.logging.RequestIds;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -14,6 +17,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class GlobalExceptionHandlerTest {
 
     private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
+
+    @AfterEach
+    void clearMdc() {
+        MDC.clear();
+    }
 
     @Test
     void maxUploadSizeExceeded_returnsClearBadRequest_insteadOfGenericServerError() {
@@ -36,6 +44,33 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().code()).isEqualTo(ErrorCode.SYS_UNCATEGORIZED.getCode());
+    }
+
+    @Test
+    void uncategorizedException_returnsTheRequestIdAsReference() {
+        MDC.put(RequestIds.MDC_KEY, "req-ref-12345678");
+
+        ResponseEntity<ApiResponse<Map<String, String>>> response =
+                handler.handleUncategorizedException(new IllegalStateException("boom"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().code()).isEqualTo(ErrorCode.SYS_UNCATEGORIZED.getCode());
+        assertThat(response.getBody().message())
+                .isEqualTo(ErrorCode.SYS_UNCATEGORIZED.getMessage() + " (Mã tham chiếu: req-ref-12345678)");
+        assertThat(response.getBody().data()).containsExactlyEntriesOf(Map.of("reference", "req-ref-12345678"));
+        assertThat(response.getBody().errors()).isNull();
+    }
+
+    @Test
+    void uncategorizedException_outsideARequest_stillGivesAReference() {
+        ResponseEntity<ApiResponse<Map<String, String>>> response =
+                handler.handleUncategorizedException(new RuntimeException("boom"));
+
+        assertThat(response.getBody()).isNotNull();
+        String reference = response.getBody().data().get("reference");
+        assertThat(RequestIds.isValid(reference)).isTrue();
+        assertThat(response.getBody().message()).endsWith("(Mã tham chiếu: " + reference + ")");
     }
 
     @Test

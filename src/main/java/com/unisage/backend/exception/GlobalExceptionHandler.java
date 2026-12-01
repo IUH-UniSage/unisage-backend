@@ -1,7 +1,9 @@
 package com.unisage.backend.exception;
 
 import com.unisage.backend.dto.response.ApiResponse;
+import com.unisage.backend.logging.RequestIds;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -16,6 +18,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import java.util.HashMap;
 import java.util.Map;
 
+@Slf4j
 @RestControllerAdvice
 @RequiredArgsConstructor
 public class GlobalExceptionHandler {
@@ -115,16 +118,27 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(errorCode.getCode(), message, null));
     }
 
+    /**
+     * Anything unhandled: logged with its stack trace and answered with the request ID as a
+     * reference the user can quote, so the matching log lines (gateway, backend, agent) can be
+     * grepped. The ID normally comes from {@code RequestIdFilter}; outside a request a fresh one
+     * is minted so the reference is never empty.
+     */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Map<String, String>>> handleUncategorizedException(
             Exception exception) {
 
         ErrorCode errorCode = ErrorCode.SYS_UNCATEGORIZED;
+        String requestId = RequestIds.current();
+        if (requestId == null) {
+            requestId = RequestIds.generate();
+        }
 
-        exception.printStackTrace();
+        log.error("Unhandled exception (ref={})", requestId, exception);
 
+        String message = errorCode.getMessage() + " (Mã tham chiếu: " + requestId + ")";
         return ResponseEntity
                 .status(errorCode.getHttpStatus())
-                .body(ApiResponse.error(errorCode.getCode(), errorCode.getMessage(), null));
+                .body(new ApiResponse<>(errorCode.getCode(), message, Map.of("reference", requestId), null));
     }
 }
