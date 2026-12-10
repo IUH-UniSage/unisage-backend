@@ -72,6 +72,14 @@ class DocumentListFilterTest {
         save("Mẫu đơn xin nghỉ", forms, training, DocStatus.PENDING, null);
         save("Quy định học phí", rules, null, DocStatus.FAILED, null);
         save("Quy chế đã xóa", rules, training, DocStatus.COMPLETED, LocalDateTime.now());
+        documentRepository.save(Document.builder()
+                .category(forms)
+                .title("Quy trình cấp lại thẻ")
+                .sourceUrl(UUID.randomUUID() + "_QT-07_cap-lai-the-sinh-vien.pdf")
+                .fileType("PDF")
+                .isPublic(false)
+                .status(DocStatus.COMPLETED)
+                .build());
     }
 
     private void save(String title, Category category, Department department, DocStatus status,
@@ -99,14 +107,21 @@ class DocumentListFilterTest {
 
     @Test
     void noFilterListsEveryLiveDocument() {
-        assertThat(titles(null, null, null, null))
-                .containsExactlyInAnyOrder("Quy chế đào tạo", "Mẫu đơn xin nghỉ", "Quy định học phí");
+        assertThat(titles(null, null, null, null)).containsExactlyInAnyOrder(
+                "Quy chế đào tạo", "Mẫu đơn xin nghỉ", "Quy định học phí", "Quy trình cấp lại thẻ");
     }
 
     @Test
     void searchMatchesTitleWithoutAccentsOrCase() {
         assertThat(titles("  QUY CHE  ", null, null, null)).containsExactly("Quy chế đào tạo");
         assertThat(titles("dao tao", null, null, null)).containsExactly("Quy chế đào tạo");
+    }
+
+    @Test
+    void searchMatchesTheUploadedFileName() {
+        assertThat(titles("qt-07", null, null, null)).containsExactly("Quy trình cấp lại thẻ");
+        assertThat(titles("CAP-LAI-THE", null, null, null)).containsExactly("Quy trình cấp lại thẻ");
+        assertThat(titles(".pdf", null, null, null)).containsExactly("Quy trình cấp lại thẻ");
     }
 
     @Test
