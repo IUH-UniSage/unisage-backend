@@ -296,7 +296,10 @@ public class DocumentServiceImpl implements DocumentService {
         return PageResponse.fromPage(page, this::mapToResponse);
     }
 
-    /** Soft-deleted rows never show; every other filter is optional. {@code q} matches the title. */
+    /**
+     * Soft-deleted rows never show; every other filter is optional. {@code q} matches the title or
+     * the file name: an upload's {@code sourceUrl} is its object key {@code <uuid>_<original name>}.
+     */
     static Specification<Document> documentFilter(String q, DocStatus status, UUID categoryId,
                                                           UUID departmentId) {
         return (root, query, cb) -> {
@@ -311,7 +314,8 @@ public class DocumentServiceImpl implements DocumentService {
             if (departmentId != null) {
                 predicates.add(cb.equal(root.get("docPackage").get("id"), departmentId));
             }
-            Predicate matchesQuery = SearchPatterns.anyContains(cb, q, root.get("title"));
+            Predicate matchesQuery = SearchPatterns.anyContains(
+                    cb, q, root.get("title"), root.get("sourceUrl"));
             if (matchesQuery != null) {
                 predicates.add(matchesQuery);
             }
